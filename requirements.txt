@@ -1,0 +1,7 @@
+# Pomodoro Timer - Cross Platform
+# No external dependencies required - uses Python standard library only
+# Compatible with Python 3.6+
+
+# For development/testing (optional)
+# pytest>=7.0.0
+# pytest-cov>=4.0.0
