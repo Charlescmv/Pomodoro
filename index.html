@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Swim Meet Timer</title>
+  <style>
+    :root {
+      --blue: #0077b6;
+      --blue-light: #00b4d8;
+      --blue-dark: #023e8a;
+      --green: #2d6a4f;
+      --red: #c1121f;
+      --yellow-bg: #fff3cd;
+      --yellow-border: #ffc107;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --text: #1a1a2e;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--blue-dark), var(--blue));
+      color: #fff;
+      padding: 16px 20px calc(16px + env(safe-area-inset-top, 0px));
+      padding-top: calc(16px + env(safe-area-inset-top, 0px));
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.5px; }
+    header p { font-size: 0.75rem; opacity: 0.85; margin-top: 2px; }
+
+    /* Main container */
+    main {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Settings bar */
+    .settings-bar {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .settings-bar label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stepper button {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--blue);
+      font-weight: 700;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .stepper button:active { background: #dbeafe; }
+    .stepper span {
+      min-width: 28px;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    .card-header {
+      background: var(--blue);
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* Form rows */
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    .field select, .field input[type="number"] {
+      font-size: 16px; /* prevents iOS zoom */
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .field select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%236b7280' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 36px;
+    }
+
+    .field-row { display: flex; gap: 10px; }
+    .field-row .field { flex: 1; }
+
+    /* Heat stepper inline */
+    .heat-field { display: flex; flex-direction: column; gap: 4px; }
+    .heat-field label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    .heat-stepper {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .heat-stepper button {
+      width: 44px;
+      height: 44px;
+      border: none;
+      background: transparent;
+      font-size: 1.3rem;
+      color: var(--blue);
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .heat-stepper button:active { background: #dbeafe; }
+    .heat-stepper input[type="number"] {
+      flex: 1;
+      border: none;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-radius: 0;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      background: #fff;
+      padding: 10px 4px;
+    }
+    /* hide number spinners */
+    .heat-stepper input::-webkit-outer-spin-button,
+    .heat-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .heat-stepper input[type=number] { -moz-appearance: textfield; }
+
+    /* Result box */
+    .result-box {
+      border-radius: 10px;
+      padding: 14px 16px;
+      text-align: center;
+      margin-top: 4px;
+    }
+    .result-box .result-label { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .result-box .result-value { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+    .result-box .result-sub { font-size: 0.78rem; margin-top: 6px; opacity: 0.8; }
+
+    .result-time { background: #dbeafe; color: var(--blue-dark); }
+    .result-countdown { background: #d1fae5; color: var(--green); }
+    .result-warning { background: var(--yellow-bg); color: #7c5f00; border: 1px solid var(--yellow-border); }
+    .result-error { background: #fee2e2; color: var(--red); }
+    .result-empty { background: var(--bg); color: var(--muted); border: 1px dashed var(--border); }
+
+    /* Divider between sub-cards */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+
+    /* Info note */
+    .info-note {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 0 8px;
+      line-height: 1.5;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--muted);
+      padding: 12px 16px 24px;
+    }
+
+    @media (min-width: 640px) {
+      .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .two-col .card { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🏊 Swim Meet Timer</h1>
+  <p>Gold March Sprint Classic 2026</p>
+</header>
+
+<main>
+
+  <!-- Settings -->
+  <div class="settings-bar">
+    <label>Avg heats per event</label>
+    <div class="stepper">
+      <button onclick="changeHeats(-1)" aria-label="Decrease">−</button>
+      <span id="heatsDisplay">4</span>
+      <button onclick="changeHeats(1)" aria-label="Increase">+</button>
+    </div>
+  </div>
+
+  <div class="two-col">
+
+    <!-- Card 1: When is my event? -->
+    <div class="card">
+      <div class="card-header">When is my event?</div>
+      <div class="card-body">
+        <div class="field-row">
+          <div class="field">
+            <label for="s1session">Session</label>
+            <select id="s1session" onchange="updateEventDropdown('s1event','s1session'); calcAbsolute()">
+              <option value="1">Day 1 (08:30 AM)</option>
+              <option value="2">Day 2 (08:00 AM)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="s1round">Round</label>
+            <select id="s1round" onchange="calcAbsolute()">
+              <option value="Prelims">Prelims</option>
+              <option value="Semis">Semis</option>
+              <option value="Finals">Finals</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="s1event">Event</label>
+          <select id="s1event" onchange="calcAbsolute()"></select>
+        </div>
+        <div class="heat-field">
+          <label>My Heat #</label>
+          <div class="heat-stepper">
+            <button onclick="stepHeat('s1heat',-1)">−</button>
+            <input type="number" id="s1heat" min="1" max="30" value="1" oninput="calcAbsolute()">
+            <button onclick="stepHeat('s1heat',1)">+</button>
+          </div>
+        </div>
+        <div id="result1" class="result-box result-empty">
+          <div class="result-label">Estimated start</div>
+          <div class="result-value">—</div>
+        </div>
+        <p class="info-note">Estimates assume <span id="heatsNote1">4</span> heats/event on average. Actual times may vary.</p>
+      </div>
+    </div>
+
+    <!-- Card 2: How long until my event? -->
+    <div class="card">
+      <div class="card-header">How long until my event?</div>
+      <div class="card-body">
+        <p style="font-size:0.78rem;color:var(--muted);font-weight:600;">CURRENT event being swum</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="s2session">Session</label>
+            <select id="s2session" onchange="updateEventDropdown('s2event','s2session'); calcCountdown()">
+              <option value="1">Day 1</option>
+              <option value="2">Day 2</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="s2event">Current event</label>
+          <select id="s2event" onchange="calcCountdown()"></select>
+        </div>
+        <div class="heat-field">
+          <label>Current heat #</label>
+          <div class="heat-stepper">
+            <button onclick="stepHeat('s2heat',-1)">−</button>
+            <input type="number" id="s2heat" min="1" max="30" value="1" oninput="calcCountdown()">
+            <button onclick="stepHeat('s2heat',1)">+</button>
+          </div>
+        </div>
+        <hr class="divider">
+        <p style="font-size:0.78rem;color:var(--muted);font-weight:600;">MY event</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="s3session">Session</label>
+            <select id="s3session" onchange="updateEventDropdown('s3event','s3session'); calcCountdown()">
+              <option value="1">Day 1</option>
+              <option value="2">Day 2</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="s3event">My event</label>
+          <select id="s3event" onchange="calcCountdown()"></select>
+        </div>
+        <div class="heat-field">
+          <label>My heat #</label>
+          <div class="heat-stepper">
+            <button onclick="stepHeat('s3heat',-1)">−</button>
+            <input type="number" id="s3heat" min="1" max="30" value="1" oninput="calcCountdown()">
+            <button onclick="stepHeat('s3heat',1)">+</button>
+          </div>
+        </div>
+        <div id="result2" class="result-box result-empty">
+          <div class="result-label">Time remaining</div>
+          <div class="result-value">—</div>
+        </div>
+        <p class="info-note">Assumes <span id="heatsNote2">4</span> heats/event on average.</p>
+      </div>
+    </div>
+
+  </div><!-- .two-col -->
+
+</main>
+
+<footer>
+  Heat intervals: 75s backstroke · 60s other strokes · 4 min relays<br>
+  Adjust "avg heats per event" based on your heat sheet.
+</footer>
+
+<script>
+// ─── Event Data ───────────────────────────────────────────────────────────────
+
+const INTERVAL = { BACK: 75, STANDARD: 60, RELAY: 240 };
+
+const SESSIONS = {
+  1: { label: "Day 1", startH: 8, startM: 30, firstEvent: 1,  lastEvent: 45 },
+  2: { label: "Day 2", startH: 8, startM: 0,  firstEvent: 46, lastEvent: 90 },
+};
+
+const AGE_GROUPS = ["8 & Under", "9 Year Olds", "10 Year Olds", "11 Year Olds",
+                    "12 Year Olds", "13 Year Olds", "14 Year Olds"];
+const GENDERS = ["Girls", "Boys"];
+
+// Build all 90 events
+const EVENTS = {}; // keyed 1-90
+
+function buildEvents() {
+  const blocks = [
+    { start: 1,  stroke: "50m Backstroke",         interval: INTERVAL.BACK,     session: 1, mixed: false },
+    { start: 15, stroke: "50m Breaststroke",        interval: INTERVAL.STANDARD, session: 1, mixed: false },
+    { start: 29, stroke: "4×50 Freestyle Relay",    interval: INTERVAL.RELAY,    session: 1, mixed: true  },
+    { start: 46, stroke: "50m Butterfly",           interval: INTERVAL.STANDARD, session: 2, mixed: false },
+    { start: 60, stroke: "50m Freestyle",           interval: INTERVAL.STANDARD, session: 2, mixed: false },
+    { start: 74, stroke: "4×50 Medley Relay",       interval: INTERVAL.RELAY,    session: 2, mixed: true  },
+  ];
+
+  blocks.forEach(block => {
+    let n = block.start;
+    // 14 events: Girls then Boys for each age group
+    GENDERS.forEach(gender => {
+      AGE_GROUPS.forEach(age => {
+        EVENTS[n] = {
+          number: n, session: block.session, interval: block.interval,
+          name: `Event ${n} – ${gender} ${age} ${block.stroke}`,
+          gender, age, stroke: block.stroke,
+        };
+        n++;
+      });
+    });
+    // 3 Mixed events
+    if (block.mixed) {
+      [["8–10", "Sub Junior"], ["11–12", "Sub Junior"], ["13–14", "Junior"]].forEach(([ages]) => {
+        EVENTS[n] = {
+          number: n, session: block.session, interval: block.interval,
+          name: `Event ${n} – Mixed ${ages} ${block.stroke}`,
+          gender: "Mixed", age: ages, stroke: block.stroke,
+        };
+        n++;
+      });
+    }
+  });
+}
+buildEvents();
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let heatsPerEvent = 4;
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function sessionEvents(sessionId) {
+  const s = SESSIONS[sessionId];
+  const evts = [];
+  for (let i = s.firstEvent; i <= s.lastEvent; i++) evts.push(EVENTS[i]);
+  return evts;
+}
+
+function sessionStartMinutes(sessionId) {
+  const s = SESSIONS[sessionId];
+  return s.startH * 60 + s.startM;
+}
+
+// Total seconds from session start to the START of heat `heat` of event `eventNum`
+function secondsToHeat(sessionId, eventNum, heat) {
+  const s = SESSIONS[sessionId];
+  let total = 0;
+  for (let e = s.firstEvent; e < eventNum; e++) {
+    total += EVENTS[e].interval * heatsPerEvent;
+  }
+  total += (heat - 1) * EVENTS[eventNum].interval;
+  return total;
+}
+
+function formatTime(totalMinutes) {
+  const h = Math.floor(totalMinutes / 60) % 24;
+  const m = totalMinutes % 60;
+  const ampm = h < 12 ? "AM" : "PM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+}
+
+// ─── UI: Populate dropdowns ───────────────────────────────────────────────────
+
+function updateEventDropdown(dropdownId, sessionSelectId) {
+  const sid = parseInt(document.getElementById(sessionSelectId).value);
+  const sel = document.getElementById(dropdownId);
+  const prev = sel.value;
+  sel.innerHTML = "";
+  sessionEvents(sid).forEach(evt => {
+    const opt = document.createElement("option");
+    opt.value = evt.number;
+    opt.textContent = evt.name;
+    sel.appendChild(opt);
+  });
+  if (prev && EVENTS[prev] && EVENTS[prev].session == sid) sel.value = prev;
+}
+
+// ─── Calculations ─────────────────────────────────────────────────────────────
+
+function calcAbsolute() {
+  const sid = parseInt(document.getElementById("s1session").value);
+  const eventNum = parseInt(document.getElementById("s1event").value);
+  const heat = Math.max(1, parseInt(document.getElementById("s1heat").value) || 1);
+
+  const secs = secondsToHeat(sid, eventNum, heat);
+  const totalMin = sessionStartMinutes(sid) + Math.floor(secs / 60);
+  const timeStr = formatTime(totalMin);
+
+  const box = document.getElementById("result1");
+  box.className = "result-box result-time";
+  box.innerHTML = `
+    <div class="result-label">Estimated start</div>
+    <div class="result-value">${timeStr}</div>
+    <div class="result-sub">Session ${sid} · ${document.getElementById("s1round").value} · Heat ${heat}</div>
+  `;
+}
+
+function calcCountdown() {
+  const curSid   = parseInt(document.getElementById("s2session").value);
+  const curEvent = parseInt(document.getElementById("s2event").value);
+  const curHeat  = Math.max(1, parseInt(document.getElementById("s2heat").value) || 1);
+
+  const mySid    = parseInt(document.getElementById("s3session").value);
+  const myEvent  = parseInt(document.getElementById("s3event").value);
+  const myHeat   = Math.max(1, parseInt(document.getElementById("s3heat").value) || 1);
+
+  const box = document.getElementById("result2");
+
+  // Cross-session warning
+  if (curSid !== mySid) {
+    box.className = "result-box result-warning";
+    box.innerHTML = `
+      <div class="result-label">Different sessions</div>
+      <div class="result-value" style="font-size:1.1rem">Day ${curSid} → Day ${mySid}</div>
+      <div class="result-sub">Events are on different days</div>
+    `;
+    return;
+  }
+
+  const curSecs = secondsToHeat(curSid, curEvent, curHeat);
+  const mySecs  = secondsToHeat(mySid, myEvent, myHeat);
+  const diffSecs = mySecs - curSecs;
+
+  if (diffSecs < 0) {
+    box.className = "result-box result-error";
+    box.innerHTML = `
+      <div class="result-label">Time remaining</div>
+      <div class="result-value" style="font-size:1.2rem">Event likely past</div>
+      <div class="result-sub">Your event comes before the current one</div>
+    `;
+    return;
+  }
+
+  if (diffSecs === 0) {
+    box.className = "result-box result-countdown";
+    box.innerHTML = `
+      <div class="result-label">Time remaining</div>
+      <div class="result-value">Now!</div>
+      <div class="result-sub">This is the current heat</div>
+    `;
+    return;
+  }
+
+  const mins = Math.floor(diffSecs / 60);
+  const secs = diffSecs % 60;
+  const label = mins >= 60
+    ? `${Math.floor(mins/60)}h ${mins%60}m`
+    : `~${mins} min${mins !== 1 ? "s" : ""}`;
+
+  box.className = "result-box result-countdown";
+  box.innerHTML = `
+    <div class="result-label">Time remaining</div>
+    <div class="result-value">${label}</div>
+    <div class="result-sub">Approx. ${mins} minute${mins !== 1 ? "s" : ""} away</div>
+  `;
+}
+
+// ─── Controls ─────────────────────────────────────────────────────────────────
+
+function changeHeats(delta) {
+  heatsPerEvent = Math.max(1, Math.min(20, heatsPerEvent + delta));
+  document.getElementById("heatsDisplay").textContent = heatsPerEvent;
+  document.getElementById("heatsNote1").textContent = heatsPerEvent;
+  document.getElementById("heatsNote2").textContent = heatsPerEvent;
+  calcAbsolute();
+  calcCountdown();
+}
+
+function stepHeat(inputId, delta) {
+  const el = document.getElementById(inputId);
+  el.value = Math.max(1, Math.min(30, (parseInt(el.value) || 1) + delta));
+  el.dispatchEvent(new Event("input"));
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+(function init() {
+  updateEventDropdown("s1event", "s1session");
+  updateEventDropdown("s2event", "s2session");
+  updateEventDropdown("s3event", "s3session");
+  calcAbsolute();
+  calcCountdown();
+})();
+</script>
+
+</body>
+</html>
